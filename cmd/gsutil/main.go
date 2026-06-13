@@ -16,18 +16,24 @@ func main() {
 	}
 
 	subcommand := os.Args[1]
-	if subcommand != "cp" {
+	switch subcommand {
+	case "cp":
+		runCp()
+	case "ls":
+		runLs()
+	default:
 		fmt.Fprintf(os.Stderr, "Unknown command: %s\n", subcommand)
 		printUsage()
 		os.Exit(1)
 	}
+}
 
+func runCp() {
 	var recursive bool
 	var excludeSymlinks bool
 	var noClobber bool
 	var args []string
 
-	// Parse flags manually for "cp" subcommand to support combined flags (e.g. -rn)
 	for i := 2; i < len(os.Args); i++ {
 		arg := os.Args[i]
 		if strings.HasPrefix(arg, "-") && arg != "-" {
@@ -88,17 +94,74 @@ func main() {
 	}
 }
 
+func runLs() {
+	var recursive bool
+	var listLong bool
+	var listDetails bool
+	var listSubdirName bool
+	var listBucketInfo bool
+	var projectID string
+	var args []string
+
+	for i := 2; i < len(os.Args); i++ {
+		arg := os.Args[i]
+		if strings.HasPrefix(arg, "-") && arg != "-" {
+			if arg == "-p" {
+				if i+1 >= len(os.Args) {
+					fmt.Fprintf(os.Stderr, "Command-line prefix exception: -p option requires a value\n")
+					os.Exit(1)
+				}
+				projectID = os.Args[i+1]
+				i++
+				continue
+			}
+			flagStr := strings.TrimPrefix(arg, "-")
+			for _, ch := range flagStr {
+				switch ch {
+				case 'r', 'R':
+					recursive = true
+				case 'l':
+					listLong = true
+				case 'L':
+					listDetails = true
+				case 'd':
+					listSubdirName = true
+				case 'b':
+					listBucketInfo = true
+				case 'a':
+					// accepted but no-op
+				default:
+					fmt.Fprintf(os.Stderr, "Command-line prefix exception: unknown flag: -%c\n", ch)
+					os.Exit(1)
+				}
+			}
+		} else {
+			args = append(args, arg)
+		}
+	}
+
+	ctx := context.Background()
+	client, err := gsutil.NewRealStorageClient(ctx)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to initialize GCS client: %v\n", err)
+		os.Exit(1)
+	}
+
+	err = gsutil.Ls(ctx, client, args, recursive, listLong, listDetails, listSubdirName, listBucketInfo, projectID)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
 func printUsage() {
 	fmt.Fprintf(os.Stderr, `Usage:
-  gsutil cp [OPTION]... src_url dst_url
-  gsutil cp [OPTION]... src_url... dst_url
+  gsutil [COMMAND] [OPTION]...
 
-Options:
-  -e             Exclude symlinks. When specified, symbolic links are not copied.
-  -n             No-clobber. When specified, existing files or objects at the
-                 destination are not replaced. Any items that are skipped
-                 by this option are reported as skipped.
-  -r, -R         Synonymous. Enable directories, buckets, and bucket subdirectories
-                 to be copied recursively.
+Commands:
+  cp             Copy files and objects.
+  ls             List providers, buckets, or objects.
+
+Use "gsutil [COMMAND] --help" or refer to the help files for details on options.
 `)
 }

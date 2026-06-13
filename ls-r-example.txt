@@ -1,0 +1,5 @@
+gs://tmp.sfenl.org/a/:
+gs://tmp.sfenl.org/a/bar.txt
+
+gs://tmp.sfenl.org/a/b/:
+gs://tmp.sfenl.org/a/b/foo.txt

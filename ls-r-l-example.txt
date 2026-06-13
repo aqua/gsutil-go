@@ -1,0 +1,6 @@
+gs://tmp.sfenl.org/a/:
+         4  2026-06-13T18:53:53Z  gs://tmp.sfenl.org/a/bar.txt
+
+gs://tmp.sfenl.org/a/b/:
+         4  2026-06-13T18:53:53Z  gs://tmp.sfenl.org/a/b/foo.txt
+TOTAL: 2 objects, 8 bytes (8 B)

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 type mockClient struct {
@@ -69,10 +70,36 @@ func (c *mockClient) ListObjects(ctx context.Context, bucket, prefix, delimiter 
 					results = append(results, &ObjectAttrs{Name: dirPrefix, Size: 0})
 				}
 			} else {
-				results = append(results, &ObjectAttrs{Name: objName, Size: int64(len(b[objName]))})
+				results = append(results, &ObjectAttrs{
+					Name:           objName,
+					Size:           int64(len(b[objName])),
+					Created:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+					Updated:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+					StorageClass:   "STANDARD",
+					ContentType:    "text/plain",
+					CRC32C:         12345,
+					MD5:            []byte("md5hash"),
+					Etag:           "mock-etag",
+					Generation:     123456789,
+					Metageneration: 1,
+					ACL:            []ACLRule{{Entity: "user-test", Role: "OWNER"}},
+				})
 			}
 		} else {
-			results = append(results, &ObjectAttrs{Name: objName, Size: int64(len(b[objName]))})
+			results = append(results, &ObjectAttrs{
+				Name:           objName,
+				Size:           int64(len(b[objName])),
+				Created:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+				Updated:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+				StorageClass:   "STANDARD",
+				ContentType:    "text/plain",
+				CRC32C:         12345,
+				MD5:            []byte("md5hash"),
+				Etag:           "mock-etag",
+				Generation:     123456789,
+				Metageneration: 1,
+				ACL:            []ACLRule{{Entity: "user-test", Role: "OWNER"}},
+			})
 		}
 	}
 	return results, nil
@@ -87,7 +114,20 @@ func (c *mockClient) NewReader(ctx context.Context, bucket, object string) (io.R
 	if !ok {
 		return nil, nil, fmt.Errorf("object not found")
 	}
-	return &mockReader{bytes.NewReader(content)}, &ObjectAttrs{Name: object, Size: int64(len(content))}, nil
+	return &mockReader{bytes.NewReader(content)}, &ObjectAttrs{
+		Name:           object,
+		Size:           int64(len(content)),
+		Created:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+		Updated:        time.Date(2026, 6, 13, 18, 53, 53, 0, time.UTC),
+		StorageClass:   "STANDARD",
+		ContentType:    "text/plain",
+		CRC32C:         12345,
+		MD5:            []byte("md5hash"),
+		Etag:           "mock-etag",
+		Generation:     123456789,
+		Metageneration: 1,
+		ACL:            []ACLRule{{Entity: "user-test", Role: "OWNER"}},
+	}, nil
 }
 
 func (c *mockClient) NewWriter(ctx context.Context, bucket, object string) (io.WriteCloser, error) {
@@ -122,6 +162,27 @@ func (c *mockClient) CopyObject(ctx context.Context, srcBucket, srcObject, dstBu
 	}
 	c.store[dstBucket][dstObject] = content
 	return nil
+}
+
+func (c *mockClient) ListBuckets(ctx context.Context, projectID string) ([]string, error) {
+	var buckets []string
+	for b := range c.store {
+		buckets = append(buckets, b)
+	}
+	return buckets, nil
+}
+
+func (c *mockClient) BucketAttrs(ctx context.Context, bucket string) (*BucketAttrs, error) {
+	_, ok := c.store[bucket]
+	if !ok {
+		return nil, fmt.Errorf("bucket not found")
+	}
+	return &BucketAttrs{
+		Name:         bucket,
+		StorageClass: "STANDARD",
+		Location:     "US",
+		Created:      time.Unix(0, 0),
+	}, nil
 }
 
 func TestCopyLocalToGCS(t *testing.T) {
